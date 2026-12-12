@@ -30,7 +30,7 @@ test('Codex restart requires a fresh one-time confirmation and verified launch',
     result = { outcome: 'failure', category: 'cdp-endpoint-unavailable', detail: '调试接口验证失败' };
     await assert.rejects(local.enable(), /可验证的本机调试接口.*调试接口验证失败/);
     result = { outcome: 'failure', category: 'internal-start-failure', detail: 'Node.js 22 or newer was not found in PATH.' };
-    await assert.rejects(local.enable(), /官方 Node\.js 22/);
+    await assert.rejects(local.enable(), /运行时准备失败/);
   } finally {
     if (previous === undefined) delete process.env.LOCALAPPDATA;
     else process.env.LOCALAPPDATA = previous;

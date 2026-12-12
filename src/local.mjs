@@ -236,7 +236,7 @@ export async function createLocalService({ root = rootDefault(), execute } = {})
     mutation = next.catch(() => {});
     return next;
   };
-  async function powershell(operation, payload = {}, timeout = 120_000) {
+  async function powershell(operation, payload = {}, timeout = 300_000) {
     const result = await run({
       file: windowsPowerShell,
       args: ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'RemoteSigned', '-File', adapterPath, '-Operation', operation, '-StateRoot', stateRoot],
@@ -321,7 +321,7 @@ export async function createLocalService({ root = rootDefault(), execute } = {})
         const detail = typeof result.detail === 'string' ? result.detail.trim().slice(0, 900) : '';
         let message = startMessages.get(result.category) || 'DreamSkin 无法启用。';
         if (result.category === 'internal-start-failure' && /Node\.js|node\.exe|Authenticode/i.test(detail)) {
-          message = '请安装带有效签名的官方 Node.js 22 或更新版本，并重新启动 Magpie。';
+          message = 'Node.js 运行时准备失败。请按 README 的「运行时安装」步骤重试或使用 Windows 离线包。';
         } else if (detail.includes('official OpenAI.Codex Store package')) {
           message = '需要安装可验证的官方 Codex Windows Store 版。';
         }

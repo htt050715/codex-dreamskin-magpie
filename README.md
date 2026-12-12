@@ -12,9 +12,21 @@ magpie plugin add github:htt050715/codex-dreamskin-magpie
 
 也可以从 [Releases](https://github.com/htt050715/codex-dreamskin-magpie/releases) 下载源码 ZIP，解压到长期保留的文件夹，再运行 `magpie plugin add "完整的插件目录路径"`。安装后，在 Magpie 侧栏打开 **Codex DreamSkin**。
 
-插件宿主会在 Magpie 内加载编辑器。服务仅监听 `127.0.0.1`。Windows 换肤和主题包校验需要 Windows PowerShell 与官方签名的 Node.js 22 或更新版本，且 `node.exe` 必须在 Magpie 启动时可用的 PATH 上。
+插件宿主使用 Magpie 自带的运行环境加载编辑器，不需要预先安装 Node.js。Windows x64 首次应用、导入主题或启用 Codex 皮肤时，插件会自动从 `nodejs.org` 下载固定版本的 Node.js 22.23.1 到插件自身目录，不修改系统 PATH，不需要管理员权限。下载需要联网并可能耗时几分钟。
 
 Magpie 插件宿主重启后，已打开的编辑器会自动重新连接并保留未保存的外观修改。编辑器连接与 Codex 换肤引擎分别运行，编辑器短暂断线不会移除已应用的皮肤。
+
+### 运行时安装
+
+新电脑推荐从 [Releases](https://github.com/htt050715/codex-dreamskin-magpie/releases) 下载 `codex-dreamskin-1.1.4-windows-x64.zip`。这个离线包包含签名的 `node.exe` 和 Node.js 许可证，无需再次下载 Node.js。解压后用 `magpie plugin add "完整的插件目录路径"` 安装。
+
+GitHub 安装和普通源码包会在首次使用时自动下载运行时。也可以在插件目录手动预先准备（使用 Windows 自带 PowerShell 即可）：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\ensure-node.ps1
+```
+
+安装过程校验固定 SHA-256、Authenticode 签名、发布者和版本号，通过后才启用运行时。下载失败不会使用未验证文件；网络受限时请使用 Windows 离线包。自动准备目前仅支持 Windows x64。
 
 ### PowerShell 权限
 

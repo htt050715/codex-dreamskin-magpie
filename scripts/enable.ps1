@@ -17,6 +17,7 @@ $resultPath = Get-DreamSkinStartResultPath -StateRoot $root -Token $token
 $startError = $null
 try {
   try {
+    & (Join-Path $PSScriptRoot 'ensure-node.ps1') -Quiet
     & (Join-Path $vendor 'start-dream-skin.ps1') -Port 9335 -ResultToken $token -RestartExisting:$RestartExisting | Out-Null
   } catch {
     $startError = $_.Exception.Message

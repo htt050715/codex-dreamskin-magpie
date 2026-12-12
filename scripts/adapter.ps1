@@ -44,6 +44,9 @@ function Decode-Image([string]$Data, [string]$Extension, [string]$Root) {
 }
 $root = Path-Root $StateRoot
 $payload = Read-Payload
+if ($Operation -ne 'status' -and -not (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $vendorRoot) 'runtime\node\node.exe') -PathType Leaf)) {
+  & (Join-Path $scriptRoot 'ensure-node.ps1') -Quiet
+}
 switch ($Operation) {
   'status' {
     $paths = Get-DreamSkinThemePaths -StateRoot $root
