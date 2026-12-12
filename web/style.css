@@ -180,3 +180,15 @@ dialog p { color: var(--muted); margin: 10px 0 23px; font-size: 13px; }
 .about-details { margin-top: 30px; max-width: 860px; }
 #about-error { color: #963e3e; margin-bottom: 14px; }
 @media (max-width: 700px) { nav { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.skin-status { margin: 0 0 24px; padding: 20px 24px; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 8px; background: #fff; }
+.skin-status-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.skin-status-heading h2 { font-size: 15px; }
+#skin-phase { font-size: 12px; color: #536b87; background: #eef3fa; padding: 7px 12px; border-radius: 5px; }
+#skin-phase[data-phase="applied"] { color: #1f725b; background: #e6f5ee; }
+#skin-phase[data-phase="restart-required"], #skin-phase[data-phase="error"] { color: #985019; background: #fff1df; }
+.skin-status-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; margin: 18px 0; }
+.skin-status-grid dt { color: var(--muted); font-size: 11px; }
+.skin-status-grid dd { margin: 6px 0 0; font-size: 14px; font-weight: 600; }
+#skin-message { font-size: 13px; color: var(--ink); }
+.skin-recovery { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+@media (max-width: 600px) { .skin-status { padding: 16px; } .skin-status-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }

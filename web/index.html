@@ -30,6 +30,12 @@
       <div id="notice" class="notice" role="status" aria-live="polite" hidden><span id="notice-text"></span><button id="dismiss-notice" type="button" aria-label="关闭提示">×</button></div>
       <section id="view-editor" class="view" aria-labelledby="editor-title">
         <header class="page-header"><div><h1 id="editor-title">外观定制</h1><p>把 Codex 调成适合你的工作空间。</p></div><span class="local-label">本地工作台</span></header>
+        <section class="skin-status" aria-label="Codex 主题连接状态" aria-live="polite">
+          <div class="skin-status-heading"><h2>Codex 主题状态</h2><strong id="skin-phase" data-phase="connecting">正在检测 Codex</strong></div>
+          <dl class="skin-status-grid"><div><dt>Codex 进程</dt><dd id="skin-process">检测中</dd></div><div><dt>主题连接接口</dt><dd id="skin-cdp">检测中</dd></div><div><dt>主题守护进程</dt><dd id="skin-injector">检测中</dd></div><div><dt>窗口实际主题</dt><dd id="skin-renderer">待验证</dd></div></dl>
+          <p id="skin-message">正在连接本机 Codex…</p><p id="skin-recovery" class="skin-recovery"></p>
+          <button id="create-shortcut" type="button" class="text-button" data-mutation>创建「Codex - DreamSkin」启动快捷方式</button>
+        </section>
         <div id="status-loading" class="state-panel" role="status"><span class="spinner" aria-hidden="true"></span><h2>正在读取外观</h2><p>连接本地主题与运行时。</p></div>
         <div id="status-error" class="state-panel" hidden><h2>无法读取本地配置</h2><p id="status-error-text"></p><button id="retry-status" type="button" class="button primary">重新连接</button></div>
         <div id="editor-content" hidden>

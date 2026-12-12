@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { startServer } from './src/server.mjs';
 import { connectionFor } from './src/connection.mjs';
+import { updateShortcutRegistration } from './src/shortcut.mjs';
 
 const connection = fileURLToPath(new URL('./page/connection.js', import.meta.url));
 const defaultPort = 47823;
@@ -31,6 +32,7 @@ export default async function CodexDreamSkin(_input = {}, options = {}) {
   instance = (async () => {
     const port = options.port ?? defaultPort;
     const session = await connectionFor({ port, legacyFile: connection });
+    await updateShortcutRegistration();
     let checking = false;
     let app;
     async function connect() {

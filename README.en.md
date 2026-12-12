@@ -37,6 +37,14 @@ For local installations, extract a new release into a new folder and switch this
 
 From 1.2.3, editor credentials live in `%LOCALAPPDATA%\MagpieDreamSkin` and survive installation replacement. When the service returns, pages without drafts reload automatically; pages with unsaved edits show a reload button. For the first upgrade from 1.2.2 or earlier, save edits and reopen the plugin page. If disconnected for over a minute, quit and restart Magpie. Codex and its applied skin do not need restarting.
 
+## Launching and restoring themes
+
+The status card separately reports the Codex process, debug endpoint, watcher and rendered theme. A responsive endpoint alone never means the skin is applied.
+
+After signing into Windows, launch through the generated **Codex - DreamSkin** Start menu shortcut or [Magpie_Launcher_Enhance](https://github.com/htt050715/Magpie_Launcher_Enhance). These entrances open the loopback debug endpoint and apply the current theme. The normal Codex entrance does not add that argument; an existing session requires explicit restart confirmation.
+
+While Magpie runs, opted-in existing debug sessions can recover a stopped watcher. Recovery never opens or restarts Codex and respects an upstream pause. Failures and retry state remain visible. The shortcut works without Magpie running. Open the plugin after moving or updating it to refresh its installation registration.
+
 
 ## Compatibility and permissions
 

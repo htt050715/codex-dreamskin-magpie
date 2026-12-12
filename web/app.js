@@ -3,6 +3,7 @@
 const $ = (id) => document.getElementById(id);
 const state = {
   status: null,
+  connection: null,
   draft: {},
   dirty: false,
   busy: false,
@@ -321,17 +322,51 @@ function updatePreview() {
 
 function renderStatus() {
   const status = state.status;
-  const live = status.live || {};
-  $("connection-label").textContent = live.connected ? "Codex 调试接口可用" : "本地服务已连接";
-  $("connection-dot").className = live.connected ? "connected" : "";
-  $("connection-detail").textContent = live.message || (status.active ? "当前主题已读取" : "可以上传图片或选择主题");
-  $("runtime-state").textContent = `${status.runtimeInstalled ? "运行时文件可用" : "运行时不可用"}${live.message ? ` · ${live.message}` : ""}`;
-  $("enable-runtime").textContent = "在 Codex 中启用";
+  renderConnection();
   $("local-count").textContent = String(status.themes?.length || 0);
   syncControls();
   updatePreview();
   renderLocal();
   renderDiagnostics();
+}
+
+function renderConnection() {
+  const current = state.connection;
+  if (!current) return;
+  const labels = {
+    unsupported: "当前平台不支持", stopped: "等待启动 Codex", "restart-required": "需要重启 Codex",
+    connecting: "正在应用主题", applied: "主题已生效", error: "主题需要修复",
+  };
+  $("skin-phase").textContent = labels[current.phase] || "正在检测 Codex";
+  $("skin-phase").dataset.phase = current.phase || "connecting";
+  $("skin-process").textContent = current.processRunning ? "运行中" : "未运行";
+  $("skin-cdp").textContent = current.cdpReady ? "已开启" : "未开启";
+  $("skin-injector").textContent = current.watcherRunning ? "运行中" : "未运行";
+  $("skin-renderer").textContent = current.phase === "applied" ? "已验证" : "待验证";
+  $("skin-message").textContent = current.message || "";
+  $("skin-recovery").textContent = current.autoRestore?.lastError
+    ? `自动恢复失败：${current.autoRestore.lastError}`
+    : current.autoRestore?.recovering ? "正在自动恢复主题…"
+    : current.autoRestore?.monitoring && current.enabled ? "已开启后台恢复 · 下次请通过 Magpie 启动器启动 Codex，保留主题所需接口。"
+    : "通过 Magpie 启动器启动 Codex，可同时准备主题所需的连接参数。";
+  $("connection-label").textContent = labels[current.phase] || "已连接本地服务";
+  $("connection-dot").className = current.phase === "applied" ? "connected" : current.restartRequired ? "error" : "";
+  $("connection-detail").textContent = current.message || "";
+  $("runtime-state").textContent = current.message || "";
+  if (!state.busy) $("enable-runtime").textContent = current.restartRequired ? "重启 Codex 并应用主题" : current.processRunning ? "应用 / 修复主题" : "启动 Codex 并应用主题";
+}
+
+let connectionReading = false;
+async function refreshConnection() {
+  if (connectionReading || document.hidden) return;
+  connectionReading = true;
+  try {
+    state.connection = await api("connection");
+    renderConnection();
+  } catch (error) {
+    $("skin-phase").textContent = "状态检测暂不可用";
+    $("skin-message").textContent = error.message;
+  } finally { connectionReading = false; }
 }
 
 async function loadStatus({ keepDraft = false } = {}) {
@@ -657,10 +692,18 @@ async function refreshStatus() {
 
 function bindEvents() {
   $("reload-editor").addEventListener("click", () => location.reload());
+  $("create-shortcut").addEventListener("click", () => mutation($("create-shortcut"), "创建中…", async () => {
+    const result = await api("shortcut", {});
+    showNotice(result.message);
+  }));
   const reconnect = () => {
     if (!document.hidden && !state.busy && !state.statusLoading) refreshStatus();
   };
   addEventListener("focus", reconnect);
+  addEventListener("focus", refreshConnection);
+  document.addEventListener("visibilitychange", refreshConnection);
+  setInterval(refreshConnection, 2_000);
+  refreshConnection();
   document.addEventListener("visibilitychange", reconnect);
   setInterval(reconnect, 15_000);
   addEventListener("hashchange", changeView);

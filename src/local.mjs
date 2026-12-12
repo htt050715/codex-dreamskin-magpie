@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
+import { createLifecycle } from './lifecycle.mjs';
 import {
   serializeThemePreferences,
   validateThemePreferences,
@@ -21,6 +22,7 @@ const adapterPath = path.join(packageRoot, 'scripts', 'adapter.ps1');
 const startPath = path.join(packageRoot, 'vendor', 'dreamskin', 'scripts', 'start-dream-skin.ps1');
 const enablePath = path.join(packageRoot, 'scripts', 'enable.ps1');
 const ensureNodePath = path.join(packageRoot, 'scripts', 'ensure-node.ps1');
+const connectionPath = path.join(packageRoot, 'scripts', 'connection.ps1');
 const windowsPowerShell = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 const startMessages = new Map([
   ['cdp-launch-failed', 'Windows 无法以 DreamSkin 所需的方式启动 Codex。'],
@@ -224,6 +226,30 @@ export async function createLocalService({ root = rootDefault(), execute } = {})
   let themeSnapshot;
   let themeRead;
   let themeGeneration = 0;
+  const defaultStateRoot = path.resolve(rootDefault());
+  const isDefaultRoot = stateRoot.toLowerCase() === defaultStateRoot.toLowerCase();
+  const settingsRoot = isDefaultRoot ? path.join(path.dirname(defaultStateRoot), 'MagpieDreamSkin') : undefined;
+  const lifecycle = createLifecycle({
+    supported: process.platform === 'win32',
+    recoveryAllowed: process.platform === 'win32' && isDefaultRoot && !inside(path.resolve(os.tmpdir()), stateRoot),
+    settingsRoot,
+    readNative: async () => parseNativeOutput(await run({ file: windowsPowerShell,
+      args: ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'RemoteSigned', '-File', connectionPath, '-StateRoot', stateRoot],
+      input: '', timeout: 15_000 })),
+    saveSettings: async (settings) => {
+      await assertNoReparsePath(settingsRoot);
+      await atomicWrite(settingsRoot, path.join(settingsRoot, 'skin-settings.json'), JSON.stringify(settings));
+    },
+    serialize: operation => mutate(operation),
+    recover: async () => {
+      const result = parseNativeOutput(await run({ file: windowsPowerShell,
+        args: ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'RemoteSigned', '-File', enablePath, '-RecoverExisting'],
+        input: '', timeout: 30_000 }));
+      if (result.outcome !== 'success' || result.category !== 'none') {
+        throw error(result.detail || 'Codex 当前连接已改变，无法自动恢复皮肤。', 502);
+      }
+    },
+  });
   function invalidateThemes() {
     themeGeneration++;
     themeSnapshot = undefined;
@@ -232,8 +258,9 @@ export async function createLocalService({ root = rootDefault(), execute } = {})
   const mutate = (operation) => {
     const next = mutation.then(async () => {
       invalidateThemes();
+      lifecycle.invalidate();
       try { return await operation(); }
-      finally { invalidateThemes(); }
+      finally { invalidateThemes(); lifecycle.invalidate(); }
     });
     mutation = next.catch(() => {});
     return next;
@@ -279,6 +306,9 @@ export async function createLocalService({ root = rootDefault(), execute } = {})
     try { await stat(startPath); await stat(enablePath); return true; } catch { return false; }
   }
   return {
+    connection: lifecycle.connection,
+    startRecovery: lifecycle.startRecovery,
+    stopRecovery: lifecycle.stopRecovery,
     async status() {
       const current = await internalStatus();
       return { platform: current.platform, root: current.root, active: current.active && (({ _imagePath, ...publicActive }) => publicActive)(current.active), themes: current.themes.map(({ _path, _imagePath, ...theme }) => theme), runtimeInstalled: current.runtimeInstalled, live: current.live };
@@ -319,10 +349,20 @@ export async function createLocalService({ root = rootDefault(), execute } = {})
           throw error('重启确认已失效，请重新点击「在 Codex 中启用」。', 409);
         }
         restartConfirmation = undefined;
+        // Production preflight avoids a slow failed startup just to discover missing CDP.
+        // Existing injected executors retain the original one-command enable contract.
+        if (!restart && !execute) {
+          const current = await lifecycle.connection({ fresh: true });
+          if (current.restartRequired) {
+            restartConfirmation = { token: randomBytes(16).toString('hex'), expires: Date.now() + 5 * 60_000 };
+            return { outcome: 'restart-required', restartToken: restartConfirmation.token };
+          }
+        }
         const args = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'RemoteSigned', '-File', enablePath];
         if (restart) args.push('-RestartExisting');
         const result = parseNativeOutput(await run({ file: windowsPowerShell, args, input: '', timeout: 300_000 }));
         if (result.outcome === 'success' && result.category === 'none') {
+          await lifecycle.markEnabled();
           return { outcome: 'enabled', message: 'DreamSkin 已启用，Codex 窗口中的皮肤已通过验证。' };
         }
         if (!restart && result.category === 'restart-required') {

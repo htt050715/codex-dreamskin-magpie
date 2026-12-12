@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { createLocalService } from './local.mjs';
 import { createMarket } from './market.mjs';
 import { projectInfo } from './project.mjs';
+import { installShortcut } from './shortcut.mjs';
 
 const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const webRoot = fileURLToPath(new URL('../web/', import.meta.url));
@@ -89,6 +90,7 @@ export async function startServer({ port = 0, root, accessKey = randomBytes(32).
         if (path === 'api/identity') return json(response, 200, { product: 'codex-dreamskin' });
         if (path === 'api/project') return json(response, 200, await projectInfo());
         if (path === 'api/status') return json(response, 200, await local.status());
+        if (path === 'api/connection') return json(response, 200, await local.connection());
         if (path === 'api/market') return json(response, 200, await market.list(url.searchParams));
         if (path === 'api/thumbnail') {
           const image = await market.thumbnail(url.searchParams.get('id'));
@@ -112,6 +114,7 @@ export async function startServer({ port = 0, root, accessKey = randomBytes(32).
           case 'api/use': result = await local.use(input); break;
           case 'api/enable': result = await local.enable(input); break;
           case 'api/runtime': result = await local.prepareRuntime(); break;
+          case 'api/shortcut': result = await installShortcut(); break;
           case 'api/background': result = await local.background(input); break;
           case 'api/save': result = await local.save(input); break;
           case 'api/import': {
@@ -142,8 +145,12 @@ export async function startServer({ port = 0, root, accessKey = randomBytes(32).
     server.listen(port, '127.0.0.1', accept);
   });
   actualPort = server.address().port;
+  local.startRecovery();
   return {
     url: `http://127.0.0.1:${actualPort}${base}`,
-    close: () => new Promise((accept, reject) => server.close(error => error ? reject(error) : accept())),
+    close: async () => {
+      await local.stopRecovery();
+      await new Promise((accept, reject) => server.close(error => error ? reject(error) : accept()));
+    },
   };
 }
