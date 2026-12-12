@@ -1,5 +1,9 @@
 # 更新记录 / Changelog
 
+## 1.2.1
+
+- 使用 .NET SHA-256 校验运行时下载，兼容未自动加载 `Get-FileHash` 的干净 Windows PowerShell 环境。
+
 ## 1.2.0
 
 - 增加关于与诊断入口，集中查看插件版本、运行环境及排障信息。

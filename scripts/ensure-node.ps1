@@ -63,8 +63,13 @@ try {
       } finally { $destination.Dispose(); $source.Dispose() }
     } finally { $response.Dispose() }
   }
-  if ((Get-Item -LiteralPath $archive).Length -gt 64MB -or
-      (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -cne $manifest.sha256) {
+  $archiveStream = [IO.File]::OpenRead($archive)
+  $archiveHasher = [Security.Cryptography.SHA256]::Create()
+  try {
+    if ($archiveStream.Length -gt 64MB) { throw 'Node.js archive exceeds 64 MiB.' }
+    $archiveHash = ([BitConverter]::ToString($archiveHasher.ComputeHash($archiveStream))).Replace('-', '').ToLowerInvariant()
+  } finally { $archiveStream.Dispose(); $archiveHasher.Dispose() }
+  if ($archiveHash -cne $manifest.sha256) {
     throw 'Node.js archive SHA-256 verification failed. Nothing was installed.'
   }
   Add-Type -AssemblyName System.IO.Compression.FileSystem
