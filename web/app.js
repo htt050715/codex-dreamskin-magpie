@@ -54,6 +54,9 @@ function showNotice(message, error = false) {
   $("notice").hidden = false;
 }
 
+let disconnectedAt = 0;
+const editorVersion = document.querySelector('meta[name="dreamskin-version"]')?.content;
+
 async function api(path, body, signal) {
   let response;
   try {
@@ -61,14 +64,22 @@ async function api(path, body, signal) {
       method: body === undefined ? "GET" : "POST",
       headers: body === undefined ? { Accept: "application/json" } : { Accept: "application/json", "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal,
+      signal: signal || AbortSignal.timeout(body === undefined ? 12_000 : 360_000),
       cache: "no-store",
     });
   } catch (error) {
     if (error.name === "AbortError") throw error;
-    const failure = new Error("编辑器与 Magpie 本地服务暂时断开，正在恢复连接。已应用到 Codex 的皮肤不受影响。");
+    disconnectedAt ||= Date.now();
+    const failure = new Error(Date.now() - disconnectedAt >= 60_000
+      ? "本地服务尚未恢复。请在 Magpie 侧栏关闭并重新打开 DreamSkin 页面；若仍失败，请退出并重新启动 Magpie。已应用的皮肤不受影响。"
+      : "编辑器与 Magpie 本地服务暂时断开，正在恢复连接。已应用到 Codex 的皮肤不受影响。");
     failure.connection = true;
     throw failure;
+  }
+  const serviceVersion = response.headers.get("X-DreamSkin-Version");
+  if (response.ok && editorVersion && serviceVersion && serviceVersion !== editorVersion) {
+    $("reload-editor").hidden = false;
+    if (path === "status" && !state.dirty && !state.busy) location.reload();
   }
   let result;
   try {
@@ -78,11 +89,13 @@ async function api(path, body, signal) {
     throw new Error(`本地服务返回了无法读取的响应（${response.status}）。请刷新页面重试。`);
   }
   if (response.status === 404) {
+    $("reload-editor").hidden = false;
     const failure = new Error("编辑器连接地址已过期，请在 Magpie 侧栏重新打开 Codex DreamSkin。已应用的皮肤不受影响。");
     failure.connection = true;
     throw failure;
   }
   if (!response.ok || result.error) throw new Error(result.error || `操作失败（${response.status}），请重试。`);
+  disconnectedAt = 0;
   return result;
 }
 
@@ -643,6 +656,7 @@ async function refreshStatus() {
 }
 
 function bindEvents() {
+  $("reload-editor").addEventListener("click", () => location.reload());
   const reconnect = () => {
     if (!document.hidden && !state.busy && !state.statusLoading) refreshStatus();
   };

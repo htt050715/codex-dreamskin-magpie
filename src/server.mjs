@@ -8,6 +8,7 @@ import { createLocalService } from './local.mjs';
 import { createMarket } from './market.mjs';
 import { projectInfo } from './project.mjs';
 
+const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const webRoot = fileURLToPath(new URL('../web/', import.meta.url));
 const assets = new Map([
   ['', ['index.html', 'text/html; charset=utf-8']],
@@ -53,6 +54,7 @@ export async function startServer({ port = 0, root, accessKey = randomBytes(32).
   const server = http.createServer(async (request, response) => {
     const own = `http://127.0.0.1:${actualPort}${base}`;
     response.setHeader('Cache-Control', 'no-store');
+    response.setHeader('X-DreamSkin-Version', version);
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Content-Security-Policy', `default-src 'none'; script-src ${own}; style-src ${own} 'unsafe-inline'; img-src ${own} data: blob:; connect-src ${own}; font-src ${own}; base-uri 'none'; object-src 'none'; form-action 'none'`);
     response.setHeader('Referrer-Policy', 'no-referrer');
@@ -66,6 +68,7 @@ export async function startServer({ port = 0, root, accessKey = randomBytes(32).
       if (origin === 'null') {
         response.setHeader('Access-Control-Allow-Origin', 'null');
         response.setHeader('Vary', 'Origin');
+        response.setHeader('Access-Control-Expose-Headers', 'X-DreamSkin-Version');
       }
       if (request.method === 'OPTIONS') {
         response.setHeader('Access-Control-Allow-Methods', 'GET, POST');
@@ -77,7 +80,10 @@ export async function startServer({ port = 0, root, accessKey = randomBytes(32).
       if (request.method === 'GET' && assets.has(path)) {
         const [file, mime] = assets.get(path);
         response.writeHead(200, { 'Content-Type': mime });
-        return response.end(await readFile(join(webRoot, file)));
+        const content = await readFile(join(webRoot, file));
+        return response.end(file === 'index.html'
+          ? content.toString('utf8').replace('</head>', `<meta name="dreamskin-version" content="${version}"></head>`)
+          : content);
       }
       if (request.method === 'GET') {
         if (path === 'api/identity') return json(response, 200, { product: 'codex-dreamskin' });

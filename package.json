@@ -1,6 +1,6 @@
 {
   "name": "codex-dreamskin",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "Codex 桌面端主题管理工作台：外观定制、DreamSkin 社区主题市场与本地主题管理，集成于 Magpie。",
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/htt050715/codex-dreamskin-magpie.git" },

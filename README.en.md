@@ -35,6 +35,9 @@ Save your edits and close the old editor. For GitHub installations, update this 
 
 For local installations, extract a new release into a new folder and switch this plugin to that folder. Keep the previous folder for rollback. Do not copy connection files, logs or runtime state into the new installation. Themes and preferences live separately in your user data directory. Avoid blanket updates to unrelated plugins.
 
+From 1.2.3, editor credentials live in `%LOCALAPPDATA%\MagpieDreamSkin` and survive installation replacement. When the service returns, pages without drafts reload automatically; pages with unsaved edits show a reload button. For the first upgrade from 1.2.2 or earlier, save edits and reopen the plugin page. If disconnected for over a minute, quit and restart Magpie. Codex and its applied skin do not need restarting.
+
+
 ## Compatibility and permissions
 
 Windows x64 is the supported integration target. Skin activation depends on the installed Codex Store version and its local Chrome DevTools Protocol (CDP) interface. WindowsApps permissions, an unavailable debugging port, or unsupported CDP behavior can prevent activation; support for every Codex version is not guaranteed. The plugin reports the failure reason.
