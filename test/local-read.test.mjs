@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, writeFile, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createLocalService } from '../src/local.mjs';
 
 test('preview requests share a theme scan and mutations invalidate their image paths', { skip: process.platform !== 'win32' }, async () => {
-  const root = await mkdtemp(join(tmpdir(), 'dreamskin-preview-test-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'dreamskin-preview-test-')));
   try {
     const first = join(root, 'first.png');
     const second = join(root, 'second.png');
