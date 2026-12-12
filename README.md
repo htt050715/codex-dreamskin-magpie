@@ -1,69 +1,78 @@
 # Codex DreamSkin for Magpie
 
-在 Magpie 内定制 Codex 桌面端皮肤、浏览 DreamSkin 社区主题市场并联网下载主题。当前本机集成为 Windows。
+在 Magpie 内为 Windows 版 Codex 定制外观：调整背景与配色、管理本地主题，并浏览 DreamSkin 社区主题市场。
+
+[English](README.en.md) · [下载最新版](https://github.com/htt050715/codex-dreamskin-magpie/releases/latest) · [更新记录](CHANGELOG.md)
 
 ## 安装
 
-在 Magpie 中通过 GitHub 安装：
+需要 Windows x64、Magpie，以及已注册的 Windows Store 版 OpenAI.Codex。GitHub 安装：
 
-```sh
+~~~sh
 magpie plugin add github:htt050715/codex-dreamskin-magpie
-```
+~~~
 
-也可以从 [Releases](https://github.com/htt050715/codex-dreamskin-magpie/releases) 下载源码 ZIP，解压到长期保留的文件夹，再运行 `magpie plugin add "完整的插件目录路径"`。安装后，在 Magpie 侧栏打开 **Codex DreamSkin**。
+也可从 [最新 Release](https://github.com/htt050715/codex-dreamskin-magpie/releases/latest) 下载名称以 `-windows-x64.zip` 结尾的离线包，解压到长期保留的文件夹，然后安装：
 
-插件宿主使用 Magpie 自带的运行环境加载编辑器，不需要预先安装 Node.js。Windows x64 首次应用、导入主题或启用 Codex 皮肤时，插件会自动从 `nodejs.org` 下载固定版本的 Node.js 22.23.1 到插件自身目录，不修改系统 PATH，不需要管理员权限。下载需要联网并可能耗时几分钟。
+~~~sh
+magpie plugin add "完整的插件目录路径"
+~~~
 
-Magpie 插件宿主重启后，已打开的编辑器会自动重新连接并保留未保存的外观修改。编辑器连接与 Codex 换肤引擎分别运行，编辑器短暂断线不会移除已应用的皮肤。
-
-### 运行时安装
-
-新电脑推荐从 [Releases](https://github.com/htt050715/codex-dreamskin-magpie/releases) 下载 `codex-dreamskin-1.1.4-windows-x64.zip`。这个离线包包含签名的 `node.exe` 和 Node.js 许可证，无需再次下载 Node.js。解压后用 `magpie plugin add "完整的插件目录路径"` 安装。
-
-GitHub 安装和普通源码包会在首次使用时自动下载运行时。也可以在插件目录手动预先准备（使用 Windows 自带 PowerShell 即可）：
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\ensure-node.ps1
-```
-
-安装过程校验固定 SHA-256、Authenticode 签名、发布者和版本号，通过后才启用运行时。下载失败不会使用未验证文件；网络受限时请使用 Windows 离线包。自动准备目前仅支持 Windows x64。
-
-### PowerShell 权限
-
-插件为每次启动的 PowerShell 进程指定 `RemoteSigned`。安装和使用均无需管理员权限，也无需更改用户或系统的执行策略。
-
-如果是从浏览器下载 ZIP 后解压，Windows 可能保留下载来源标记。确认包来源可信后，在 PowerShell 中切换到插件目录（包含 `package.json`），再执行以下命令。命令只解除这个插件目录内 `.ps1` 文件的下载标记。
-
-```powershell
-Get-ChildItem -LiteralPath .\scripts,.\vendor\dreamskin\scripts -Recurse -File -Filter '*.ps1' | Unblock-File
-```
-
-重新打开插件。仍有策略错误时，用 `Get-ExecutionPolicy -List` 查看各作用域。如果 `MachinePolicy` 或 `UserPolicy` 强制 `AllSigned` 或禁止脚本，请由设备管理员通过组织允许的途径提供签名脚本或调整策略。
+离线包包含 Node.js 和其许可证；源码包与 GitHub 安装会在首次需要时，从 nodejs.org 自动准备固定版本 Node.js 22.23.1。运行时仅保存在插件目录，不修改 PATH，无需管理员权限，也无需安装 npm 依赖。自动准备会校验固定 SHA-256、Authenticode 签名、发布者和版本；下载失败时请使用离线包。市场功能仍需联网。
 
 ## 使用
 
-- **外观定制**中上传背景图片，调整颜色、透明度、模糊和背景构图，保存到当前主题。预览用于查看编辑效果。点击启用按钮运行 DreamSkin 的 Codex 换肤引擎，界面显示实际启动结果。
-- **主题市场**直接读取 DreamSkin 官方在线市场，支持搜索、排序、预览与下载。下载完成后在**本地主题**中应用。
-- **本地主题**支持切换已保存主题、导入 DreamSkin ZIP，以及将当前外观另存为主题。
+- **外观定制**：上传背景，调整颜色、透明度、模糊和构图；保存后启用皮肤。预览用于编辑，启用结果以启动器的实际校验为准。
+- **主题市场**：搜索、排序、预览并下载主题，随后在本地主题中应用。
+- **本地主题**：切换主题、导入 DreamSkin ZIP，或将当前外观另存为主题。
+- **关于与诊断**：查看插件和运行环境信息，准备运行时，并在排障时获取诊断信息。分享前先检查内容并移除个人信息。
 
-主题与外观偏好使用 DreamSkin 的 `%LOCALAPPDATA%\CodexDreamSkin` 目录。下载使用官方 `api.dreamskin.cc`，核对元数据声明的字节数和 SHA-256，再交给随插件附带的上游主题包、图片和 Safe CSS 校验逻辑导入。
+宿主重启后编辑器可自动重连并保留未保存的外观修改。换肤引擎独立运行，编辑器短暂断线不会移除已应用的皮肤。
 
-在 Codex 中启用皮肤需要注册的 `OpenAI.Codex` Windows Store 包。如果 Codex 已打开且本机调试接口不可用，插件会询问是否重启。确认前请保存工作，重启可能中断正在运行的 Codex 任务。启用成功以启动器的渲染校验为准。部分 Store 版本受 WindowsApps 权限或调试接口限制，遇到这些版本时插件会显示具体原因。运行中的 DreamSkin 注入器会读取已保存的外观偏好。
+## 更新
 
-## 独立运行与检查
+先保存外观修改，并关闭旧的插件编辑器。GitHub 安装用户可在 Magpie 的插件管理中更新本插件；如果当前 Magpie 没有更新入口，可重新使用上面的本插件 GitHub 安装命令，并按宿主提示处理。
 
-```sh
+本地目录安装用户应下载新版 ZIP，解压到新目录，再将本插件切换到该目录。不要把旧目录内的连接文件、日志或运行状态复制过去。保留旧目录便于回退；主题与偏好另存于用户数据目录。不要用面向所有插件的更新操作替代本插件更新。
+
+## 兼容性与权限
+
+当前支持 Windows x64。换肤依赖 Codex 的本地调试接口（CDP）和具体 Store 版本；受 WindowsApps 权限限制、未开放调试端口或协议不兼容的版本可能无法启用。插件会显示失败原因，不能保证支持所有 Codex 版本。
+
+如果需要重启 Codex，插件会先询问。确认前保存工作，重启可能中断正在执行的任务。
+
+PowerShell 子进程使用 RemoteSigned，无需修改用户或系统执行策略。从浏览器下载的 ZIP 可能保留来源标记。仅在确认来源可信后，在插件根目录运行以下命令，解除本插件脚本的标记：
+
+~~~powershell
+Get-ChildItem -LiteralPath .\scripts,.\vendor\dreamskin\scripts -Recurse -File -Filter '*.ps1' | Unblock-File
+~~~
+
+也可在插件目录手动准备运行时：
+
+~~~powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\ensure-node.ps1
+~~~
+
+组织强制的 MachinePolicy/UserPolicy 可能仍禁止运行；请由设备管理员按组织规定处理，不要全局放宽策略。
+
+## 数据与网络
+
+主题和外观偏好保存在 `%LOCALAPPDATA%\CodexDreamSkin`。编辑器使用本机服务与连接凭据；不要分享 `page/connection.js`、日志、状态目录或未经检查的诊断输出。
+
+市场访问 DreamSkin 官方 `api.dreamskin.cc`，运行时下载访问 `nodejs.org`；远端可见请求和常规网络元数据。主题下载校验声明的大小与 SHA-256，并交由附带的上游主题包、图片及 Safe CSS 校验逻辑导入。主题与图片仍应来自可信来源。当前项目不提供云端主题备份。
+
+## 开发与发布
+
+使用 Node.js 22，无需安装依赖：
+
+~~~sh
 npm start
 npm run check
 npm test
-```
+~~~
 
-`npm start` 输出本机编辑器地址，可用浏览器打开。插件本身无需构建或下载 npm 依赖。
+独立启动会输出本机编辑器地址。贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全问题见 [SECURITY.md](SECURITY.md)。维护者在 Windows x64 提交发布内容后运行 `node scripts/package-release.mjs`，生成 HEAD 源码包、含运行时的离线包及 SHA256SUMS；输出位于仓库旁的 `codex-dreamskin-release-artifacts` 文件夹。
 
 ## 来源与许可
 
-- [Codex Dream Skin 源码](https://github.com/Fei-Away/Codex-Dream-Skin)
-- [DreamSkin 主题市场](https://dreamskin.cc/gallery)
-- [DreamSkin Studio](https://dreamskin.cc/studio)
-
-插件使用 MIT 许可。附带的上游代码与素材保留其许可证。市场主题遵循各自声明的许可证。
+插件采用 [MIT](LICENSE) 许可，基于 [Fei-Away/Codex-Dream-Skin](https://github.com/Fei-Away/Codex-Dream-Skin)，附带上游提交 [944182e3e20d06f52b448e6563977b39edc7c258](https://github.com/Fei-Away/Codex-Dream-Skin/commit/944182e3e20d06f52b448e6563977b39edc7c258)，保留 [上游许可证](vendor/dreamskin/LICENSE)。Node.js 遵循离线包附带的 LICENSE；市场主题遵循各自许可证。此项目为社区集成，与 OpenAI 无隶属关系。

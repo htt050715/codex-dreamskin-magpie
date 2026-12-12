@@ -31,6 +31,13 @@ test('Codex restart requires a fresh one-time confirmation and verified launch',
     await assert.rejects(local.enable(), /可验证的本机调试接口.*调试接口验证失败/);
     result = { outcome: 'failure', category: 'internal-start-failure', detail: 'Node.js 22 or newer was not found in PATH.' };
     await assert.rejects(local.enable(), /运行时准备失败/);
+    const countBeforePrepare = calls.length;
+    result = { version: '22.23.1', installed: true };
+    assert.match((await local.prepareRuntime()).message, /已下载并通过校验/);
+    assert.ok(calls[countBeforePrepare].some(arg => arg.endsWith('ensure-node.ps1')));
+    assert.equal(calls[countBeforePrepare].includes('-RestartExisting'), false);
+    result = { version: '22.23.1', installed: false };
+    assert.match((await local.prepareRuntime()).message, /可以使用/);
   } finally {
     if (previous === undefined) delete process.env.LOCALAPPDATA;
     else process.env.LOCALAPPDATA = previous;

@@ -30,6 +30,13 @@ test('workbench serves assets and reads an empty theme library', async () => {
     const status = await response.json();
     assert.equal(status.active, null);
     assert.deepEqual(status.themes, []);
+    const projectResponse = await fetch(new URL('api/project', url));
+    assert.equal(projectResponse.status, 200);
+    const project = await projectResponse.json();
+    assert.match(project.version, /^\d+\.\d+\.\d+$/);
+    assert.equal(typeof project.runtime.present, 'boolean');
+    assert.match(project.runtime.version, /^22\./);
+    assert.deepEqual(Object.keys(project).sort(), ['architecture', 'name', 'platform', 'runtime', 'supported', 'upstreamCommit', 'version']);
   });
 });
 

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createLocalService } from './local.mjs';
 import { createMarket } from './market.mjs';
+import { projectInfo } from './project.mjs';
 
 const webRoot = fileURLToPath(new URL('../web/', import.meta.url));
 const assets = new Map([
@@ -80,6 +81,7 @@ export async function startServer({ port = 0, root, accessKey = randomBytes(32).
       }
       if (request.method === 'GET') {
         if (path === 'api/identity') return json(response, 200, { product: 'codex-dreamskin' });
+        if (path === 'api/project') return json(response, 200, await projectInfo());
         if (path === 'api/status') return json(response, 200, await local.status());
         if (path === 'api/market') return json(response, 200, await market.list(url.searchParams));
         if (path === 'api/thumbnail') {
@@ -103,6 +105,7 @@ export async function startServer({ port = 0, root, accessKey = randomBytes(32).
           case 'api/preferences': result = await local.preferences(input); break;
           case 'api/use': result = await local.use(input); break;
           case 'api/enable': result = await local.enable(input); break;
+          case 'api/runtime': result = await local.prepareRuntime(); break;
           case 'api/background': result = await local.background(input); break;
           case 'api/save': result = await local.save(input); break;
           case 'api/import': {

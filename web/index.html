@@ -11,17 +11,18 @@
 <body>
   <div class="workbench">
     <aside class="sidebar">
-      <a class="brand" href="#editor" aria-label="Dreamskin 外观工作台"><span class="brand-mark" aria-hidden="true">d</span><span>Dreamskin<small>Codex 外观工作台</small></span></a>
+      <a class="brand" href="#editor" aria-label="DreamSkin 外观工作台"><span class="brand-mark" aria-hidden="true">d</span><span>DreamSkin<small>for Magpie · Codex 外观</small></span></a>
       <nav aria-label="工作台导航">
         <a href="#editor" class="nav-link" data-view="editor" aria-current="page"><span aria-hidden="true">◐</span>外观定制</a>
         <a href="#market" class="nav-link" data-view="market"><span aria-hidden="true">▦</span>主题市场</a>
         <a href="#local" class="nav-link" data-view="local"><span aria-hidden="true">▱</span>本地主题<span id="local-count" class="nav-count">0</span></a>
+        <a href="#about" class="nav-link" data-view="about"><span aria-hidden="true">ⓘ</span>关于与诊断</a>
       </nav>
       <footer class="sidebar-bottom">
         <span class="connection"><i id="connection-dot" aria-hidden="true"></i><span id="connection-label">正在连接本地服务</span></span>
         <p id="connection-detail">读取 Codex 外观配置…</p>
         <button id="refresh-status" class="text-button" type="button">刷新状态</button>
-        <a href="https://github.com/Fei-Away/Codex-Dream-Skin" target="_blank" rel="noreferrer" class="source-link">上游项目</a>
+        <a href="https://github.com/htt050715/codex-dreamskin-magpie" target="_blank" rel="noreferrer" class="source-link">项目主页与使用帮助</a>
       </footer>
     </aside>
     <main>
@@ -75,6 +76,15 @@
         <header class="page-header"><div><h1 id="local-title">本地主题</h1><p>下载和导入的主题保存在这台电脑上。</p></div><button id="import-theme" type="button" class="button primary" data-mutation>导入主题 ZIP</button></header>
         <input id="import-file" type="file" accept=".zip,application/zip" hidden>
         <div id="local-state" class="state-panel" role="status">正在读取本地主题…</div><div id="local-grid" class="theme-grid local-grid"></div>
+      </section>
+      <section id="view-about" class="view" aria-labelledby="about-title" hidden>
+        <header class="page-header"><div><h1 id="about-title">DreamSkin for Magpie</h1><p>Codex 桌面端的外观与主题管理工作台。</p></div><span id="about-version" class="local-label">读取版本…</span></header>
+        <p class="about-intro">定制背景、颜色与材质，发现 DreamSkin 社区创作，在 Magpie 内整理并切换自己的主题收藏。</p>
+        <div class="about-grid">
+          <section class="controls-panel"><h2>环境与运行时</h2><dl class="diagnostic-list"><dt>运行平台</dt><dd id="about-platform">正在读取…</dd><dt>主题引擎</dt><dd id="about-engine">正在读取…</dd><dt>Node.js</dt><dd id="about-node">正在读取…</dd><dt>Codex 接口</dt><dd id="about-codex">正在读取…</dd><dt>主题数量</dt><dd id="about-themes">正在读取…</dd></dl><p id="about-error" role="status" hidden></p><button id="prepare-runtime" type="button" class="button primary" data-mutation>准备并校验运行时</button><p class="controls-note">首次准备需联网下载；不会修改系统 PATH 或提升管理员权限。文件存在并不代表签名已验证，请点击校验。</p></section>
+          <section class="controls-panel"><h2>帮助与反馈</h2><p class="about-copy">遇到问题时可复制下方诊断摘要，再通过 GitHub 提交问题。摘要只包含版本、平台与连接状态，不包含个人目录、主题名称、访问凭据或聊天内容。</p><div class="about-links"><a href="https://github.com/htt050715/codex-dreamskin-magpie#readme" target="_blank" rel="noreferrer">安装与使用指南</a><a href="https://github.com/htt050715/codex-dreamskin-magpie/releases/latest" target="_blank" rel="noreferrer">版本与离线下载</a><a href="https://github.com/htt050715/codex-dreamskin-magpie/issues/new/choose" target="_blank" rel="noreferrer">提交问题或建议</a></div><textarea id="diagnostic-summary" rows="8" readonly aria-label="诊断摘要" spellcheck="false"></textarea><button id="copy-diagnostics" type="button" class="button secondary">复制诊断摘要</button></section>
+        </div>
+        <section class="about-details"><h2>数据与许可</h2><p>主题及外观偏好保存在本机 CodexDreamSkin 目录。联网请求用于官方主题市场和运行时下载；插件不上传聊天内容。启用皮肤可能需要重启 Codex，操作前会明确确认。</p><p>本项目是社区集成，与 OpenAI 和 Magpie 无官方关联。主题引擎来自 <a href="https://github.com/Fei-Away/Codex-Dream-Skin" target="_blank" rel="noreferrer">Codex Dream Skin</a>，采用 MIT 许可；主题作品遵循各自许可证。</p></section>
       </section>
     </main>
   </div>

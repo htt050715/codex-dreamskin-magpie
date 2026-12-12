@@ -1,7 +1,7 @@
 {
   "name": "codex-dreamskin",
-  "version": "1.1.4",
-  "description": "在 Magpie 内定制 Codex 皮肤、浏览 DreamSkin 社区市场并下载安装主题。",
+  "version": "1.2.0",
+  "description": "Codex 桌面端主题管理工作台：外观定制、DreamSkin 社区主题市场与本地主题管理，集成于 Magpie。",
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/htt050715/codex-dreamskin-magpie.git" },
   "homepage": "https://github.com/htt050715/codex-dreamskin-magpie#readme",
@@ -13,15 +13,23 @@
   "scripts": {
     "start": "node src/cli.mjs",
     "check": "node scripts/check.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "release:package": "node scripts/package-release.mjs"
   },
-  "files": ["index.mjs", "src", "scripts", "page/index.html", "page/app.js", "page/style.css", "web", "vendor", "test", "README.md", "LICENSE"],
-  "keywords": ["magpie-page", "codex", "dreamskin", "themes"],
+  "files": ["index.mjs", "src", "scripts", "page/index.html", "page/app.js", "page/style.css", "page/icon.svg", "web", "vendor", "test", "README.md", "README.en.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "LICENSE"],
+  "keywords": ["magpie-plugin", "magpie-page", "codex", "dreamskin", "themes", "windows"],
   "magpie": {
+    "name": "DreamSkin for Magpie",
+    "summary": {
+      "zh": "在 Magpie 内定制 Codex 外观，浏览与下载 DreamSkin 社区主题，管理本地主题；自动准备运行时。支持 Windows x64。",
+      "en": "Customize Codex, discover DreamSkin community themes, and manage your local collection in Magpie. Automatic runtime setup for Windows x64."
+    },
+    "icon": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233565cf'/%3E%3Cpath d='M38 14v36H27c-10 0-16-6-16-15s6-15 16-15h4v-6zm-7 14h-4c-5 0-8 3-8 7s3 7 8 7h4z' fill='white'/%3E%3C/svg%3E",
     "page": {
-      "title": "Codex DreamSkin",
-      "titles": { "zh": "Codex DreamSkin" },
-      "file": "page/index.html"
+      "title": "DreamSkin",
+      "titles": { "zh": "DreamSkin 外观工作台", "en": "DreamSkin Workbench" },
+      "file": "page/index.html",
+      "icon": "page/icon.svg"
     }
   }
 }

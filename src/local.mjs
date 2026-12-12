@@ -20,6 +20,7 @@ const packageRoot = path.resolve(fileURLToPath(new URL('../', import.meta.url)))
 const adapterPath = path.join(packageRoot, 'scripts', 'adapter.ps1');
 const startPath = path.join(packageRoot, 'vendor', 'dreamskin', 'scripts', 'start-dream-skin.ps1');
 const enablePath = path.join(packageRoot, 'scripts', 'enable.ps1');
+const ensureNodePath = path.join(packageRoot, 'scripts', 'ensure-node.ps1');
 const windowsPowerShell = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 const startMessages = new Map([
   ['cdp-launch-failed', 'Windows 无法以 DreamSkin 所需的方式启动 Codex。'],
@@ -295,6 +296,15 @@ export async function createLocalService({ root = rootDefault(), execute } = {})
         if (process.platform !== 'win32') throw error('本地主题切换需要 Windows。', 501);
         const result = await powershell('use', { id });
         return { message: `已切换到「${result.Name}」。` };
+      });
+    },
+    prepareRuntime() {
+      return mutate(async () => {
+        if (process.platform !== 'win32' || process.arch !== 'x64') throw error('运行时自动准备目前仅支持 Windows x64。', 501);
+        const result = parseNativeOutput(await run({ file: windowsPowerShell,
+          args: ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'RemoteSigned', '-File', ensureNodePath],
+          input: '', timeout: 300_000 }));
+        return { version: result.version, message: result.installed ? `Node.js ${result.version} 已下载并通过校验。` : `Node.js ${result.version} 已通过校验，可以使用。` };
       });
     },
     enable({ restartToken } = {}) {

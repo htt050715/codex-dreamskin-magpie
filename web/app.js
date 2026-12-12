@@ -14,6 +14,7 @@ const state = {
   downloaded: new Set(),
   connectionError: null,
   reconnecting: false,
+  project: null,
 };
 
 const colorFields = [
@@ -317,6 +318,7 @@ function renderStatus() {
   syncControls();
   updatePreview();
   renderLocal();
+  renderDiagnostics();
 }
 
 async function loadStatus({ keepDraft = false } = {}) {
@@ -394,15 +396,44 @@ async function persistPreferences() {
   updateAvailability();
 }
 
+function renderDiagnostics() {
+  const info = state.project;
+  const status = state.status;
+  if (!info) return;
+  $("about-version").textContent = `v${info.version}`;
+  $("about-platform").textContent = `${info.platform} / ${info.architecture}${info.supported ? " · 支持" : " · 换肤暂不支持此平台"}`;
+  $("about-engine").textContent = info.upstreamCommit.slice(0, 12);
+  $("about-node").textContent = info.runtime.present ? `文件已准备 · 固定版本 ${info.runtime.version} · 使用前校验签名` : `尚未准备 · 将自动下载 ${info.runtime.version}`;
+  $("about-codex").textContent = status?.live?.connected ? "调试接口可用，实际皮肤以启用校验为准" : "未连接或尚未启用";
+  $("about-themes").textContent = status ? String(status.themes.length) : "尚未读取";
+  $("diagnostic-summary").value = JSON.stringify({ product: info.name, version: info.version,
+    platform: info.platform, architecture: info.architecture, supported: info.supported,
+    node: { expectedVersion: info.runtime.version, filesPresent: info.runtime.present },
+    codexDebugConnected: Boolean(status?.live?.connected), localThemeCount: status?.themes?.length ?? null,
+    upstreamCommit: info.upstreamCommit }, null, 2);
+}
+
+async function loadProject() {
+  try {
+    state.project = await api("project");
+    $("about-error").hidden = true;
+    renderDiagnostics();
+  } catch (error) {
+    $("about-error").textContent = error.message;
+    $("about-error").hidden = false;
+  }
+}
+
 function changeView() {
   const requested = location.hash.slice(1);
-  state.view = ["editor", "market", "local"].includes(requested) ? requested : "editor";
+  state.view = ["editor", "market", "local", "about"].includes(requested) ? requested : "editor";
   document.querySelectorAll(".view").forEach((view) => { view.hidden = view.id !== `view-${state.view}`; });
   document.querySelectorAll(".nav-link").forEach((link) => {
     if (link.dataset.view === state.view) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
   if (state.view === "market" && !state.market.loaded && !state.market.loading) loadMarket(0);
+  if (state.view === "about") loadProject();
 }
 
 function addImage(container, src, alt) {
@@ -626,6 +657,23 @@ function bindEvents() {
   $("dismiss-notice").addEventListener("click", () => { $("notice").hidden = true; });
   $("refresh-status").addEventListener("click", refreshStatus);
   $("retry-status").addEventListener("click", refreshStatus);
+  $("prepare-runtime").addEventListener("click", () => mutation($("prepare-runtime"), "正在下载或校验…", async () => {
+    const result = await api("runtime", {});
+    await loadProject();
+    showNotice(result.message);
+  }));
+  $("copy-diagnostics").addEventListener("click", async () => {
+    const field = $("diagnostic-summary");
+    if (!field.value) return;
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(field.value);
+      showNotice("诊断摘要已复制，可粘贴到问题报告中。");
+    } catch {
+      field.focus(); field.select();
+      showNotice("此窗口不允许自动复制，摘要已选中，请按 Ctrl+C。");
+    }
+  });
   document.querySelectorAll("[data-go]").forEach((button) => button.addEventListener("click", () => { location.hash = button.dataset.go; }));
   $("switch-dialog").addEventListener("click", (event) => {
     const button = event.target.closest("[data-decision]");
