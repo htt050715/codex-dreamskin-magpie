@@ -13,8 +13,8 @@ function run(command, args, options = {}) {
   return result.stdout;
 }
 function powershell(code, env) {
-  return run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '-'], {
-    input: `$ErrorActionPreference = 'Stop'\ntry {\n${code}\n} catch { [Console]::Error.WriteLine($_); exit 1 }\n`,
+  const script = `$ErrorActionPreference = 'Stop'; try { ${code} } catch { [Console]::Error.WriteLine($_); exit 1 }`;
+  return run('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], {
     env: { ...process.env, ...env },
   });
 }
