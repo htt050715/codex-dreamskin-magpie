@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { lstat, mkdir, mkdtemp, open, readFile, rename, rm, stat, unlink, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, open, readFile, realpath, rename, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -215,8 +215,9 @@ async function liveProbe() {
 }
 
 export async function createLocalService({ root = rootDefault(), execute } = {}) {
-  const stateRoot = path.resolve(root);
-  await ensureRoot(stateRoot);
+  const requestedRoot = path.resolve(root);
+  await ensureRoot(requestedRoot);
+  const stateRoot = await realpath(requestedRoot);
   const run = execute || defaultExecute;
   let mutation = Promise.resolve();
   let restartConfirmation;
@@ -310,7 +311,7 @@ export async function createLocalService({ root = rootDefault(), execute } = {})
     enable({ restartToken } = {}) {
       return mutate(async () => {
         if (process.platform !== 'win32') throw error('DreamSkin 运行时只能在 Windows 上启用。', 501);
-        if (stateRoot.toLowerCase() !== path.resolve(rootDefault()).toLowerCase()) {
+        if (stateRoot.toLowerCase() !== (await realpath(rootDefault())).toLowerCase()) {
           throw error('启用 DreamSkin 需要使用默认的 CodexDreamSkin 数据目录。', 409);
         }
         const restart = restartToken !== undefined;

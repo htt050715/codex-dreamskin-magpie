@@ -1,5 +1,9 @@
 # 更新记录 / Changelog
 
+## 1.2.2
+
+- 统一 Windows 数据目录的真实路径，兼容用户临时目录使用 8.3 短路径时的图片读取与路径边界校验。
+
 ## 1.2.1
 
 - 使用 .NET SHA-256 校验运行时下载，兼容未自动加载 `Get-FileHash` 的干净 Windows PowerShell 环境。
