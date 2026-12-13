@@ -95,8 +95,14 @@ $resultPath = Get-DreamSkinStartResultPath -StateRoot $root -Token $token
 $startError = $null
 try {
   try {
-    $codex = Get-DreamSkinCodexInstall
-    & (Join-Path $PSScriptRoot 'ensure-node.ps1') -Quiet
+    # Setup validates its downloaded runtime. An installed runtime is validated
+    # once by startup, immediately before use, including its Authenticode gate.
+    if (-not (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $vendor) 'runtime\node') -PathType Container)) {
+      & (Join-Path $PSScriptRoot 'ensure-node.ps1') -Quiet
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $vendor) 'runtime\node\LICENSE') -PathType Leaf)) {
+      throw 'Bundled Node.js license is missing.'
+    }
     & (Join-Path $vendor 'start-dream-skin.ps1') -Port 9335 -ResultToken $token -RestartExisting:$RestartExisting | Out-Null
   } catch {
     $startError = $_.Exception.Message

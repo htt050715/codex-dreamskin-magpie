@@ -387,6 +387,31 @@ try {
     throw $launchError
   }
 
+  # Re-enabling a healthy session must not tear down its watcher or launch Codex.
+  # Keep the same full renderer verifier and recheck the browser/owner afterwards.
+  if (-not $RestartExisting -and -not $ForegroundInjector -and -not $SavedThemeDirectory -and
+    -not $pauseWasSet -and -not $pendingAppearanceTransaction -and $null -ne $savedCodex -and
+    (Test-DreamSkinPathEqual -Left $savedCodex.Executable -Right $codex.Executable) -and
+    [int]$previousState.port -eq $Port -and $previousState.browserId -ceq $cdpIdentity.BrowserId -and
+    (Test-DreamSkinPathEqual -Left "$($previousState.themeDir)" -Right $themePaths.Active) -and
+    (Test-DreamSkinPathEqual -Left "$($previousState.pauseFile)" -Right $themePaths.PauseFile) -and
+    (Test-DreamSkinRecordedInjectorRunning -State $previousState -Node $node -Injector $Injector)) {
+    $existingVerify = Invoke-DreamSkinNative -FilePath $node.Path -ArgumentList @(
+      $Injector, '--verify', '--port', "$Port", '--browser-id', $cdpIdentity.BrowserId,
+      '--theme-dir', $themePaths.Active, '--timeout-ms', '3000') -SeparateStderr
+    $existingIdentity = Get-DreamSkinVerifiedCdpIdentity -Port $Port -Codex $codex
+    if ($existingVerify.ExitCode -eq 0 -and $null -ne $existingIdentity -and
+      $existingIdentity.BrowserId -ceq $cdpIdentity.BrowserId -and
+      (Test-DreamSkinRecordedInjectorRunning -State $previousState -Node $node -Injector $Injector)) {
+      Write-DreamSkinUtf8FileAtomically -Path $VerifyPath -Content ((($existingVerify.Output + $existingVerify.ErrorOutput) -join "`r`n") + "`r`n")
+      if ($ResultToken) {
+        Write-DreamSkinStartResult -StateRoot $StateRoot -Token $ResultToken `
+          -Outcome 'success' -Category 'none' -AppearanceRecovery $appearanceRecovery
+      }
+      return
+    }
+  }
+
   $startFailureCategory = 'state-reconciliation-failed'
   $pauseCleared = $false
   try {
@@ -544,7 +569,6 @@ try {
       (ConvertTo-DreamSkinProcessArgument -Value $themePaths.PauseFile))
     $daemon = Start-Process -FilePath $node.Path -ArgumentList $injectorArgs -WindowStyle Hidden -PassThru `
       -RedirectStandardOutput $StdoutPath -RedirectStandardError $StderrPath
-    Start-Sleep -Milliseconds 500
     if ($daemon.HasExited) { throw "The injector exited during startup. See $StderrPath" }
 
     $injectorStartedAt = Get-DreamSkinProcessStartedAt -ProcessId $daemon.Id

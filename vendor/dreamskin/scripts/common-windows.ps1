@@ -1,4 +1,5 @@
 . (Join-Path $PSScriptRoot 'config-utf8.ps1')
+. (Join-Path $PSScriptRoot 'native-windows.ps1')
 
 $script:DreamSkinStartResultCategories = @(
   'none',
@@ -1264,10 +1265,7 @@ function Get-DreamSkinCdpBrowserIdentity {
 
 function Get-DreamSkinPortListeners {
   param([int]$Port)
-  if (-not (Get-Command Get-NetTCPConnection -ErrorAction SilentlyContinue)) {
-    throw 'Get-NetTCPConnection is required to verify CDP listener ownership.'
-  }
-  return @(Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue)
+  return @([MagpieDreamSkin.ConnectionNative]::Listeners($Port))
 }
 
 function Test-DreamSkinPortAvailable {
@@ -1281,8 +1279,8 @@ function Test-DreamSkinCodexPortOwner {
   if ($listeners.Count -eq 0) { return $false }
   foreach ($listener in $listeners) {
     if ($listener.LocalAddress -notin @('127.0.0.1', '::1')) { return $false }
-    $process = Get-CimInstance Win32_Process -Filter "ProcessId = $([int]$listener.OwningProcess)" -ErrorAction SilentlyContinue
-    $processPath = if ($process) { Get-DreamSkinProcessExecutablePath -ProcessInfo $process } else { $null }
+    $process = Get-Process -Id $listener.OwningProcess -ErrorAction SilentlyContinue
+    $processPath = if ($process) { $process.Path } else { $null }
     if (-not $processPath -or -not (Test-DreamSkinPathEqual -Left $processPath -Right $Codex.Executable)) {
       return $false
     }
@@ -1434,7 +1432,7 @@ function Stop-DreamSkinRecordedInjector {
   $processId = [int]$State.injectorPid
   $processHandle = Get-Process -Id $processId -ErrorAction SilentlyContinue
   if (-not $processHandle) { return $true }
-  $process = Get-CimInstance Win32_Process -Filter "ProcessId = $processId" -ErrorAction SilentlyContinue
+  $process = Get-DreamSkinNativeProcessInfo -ProcessId $processId
   if (-not $process) {
     if ($processHandle.HasExited) { return $true }
     throw "The recorded injector PID $processId is running, but its identity cannot be inspected. State was preserved."
@@ -1491,11 +1489,12 @@ function Stop-DreamSkinRecordedInjector {
 
 function Get-DreamSkinCodexProcesses {
   param([Parameter(Mandatory = $true)][object]$Codex)
-  return @(Get-CimInstance Win32_Process -Filter "Name = 'ChatGPT.exe'" -ErrorAction SilentlyContinue |
-    Where-Object {
-      $processPath = Get-DreamSkinProcessExecutablePath -ProcessInfo $_
-      Test-DreamSkinPathEqual -Left $processPath -Right $Codex.Executable
-    })
+  return @(Get-Process -Name 'ChatGPT' -ErrorAction SilentlyContinue | Where-Object {
+    $_.Path -and (Test-DreamSkinPathEqual -Left $_.Path -Right $Codex.Executable)
+  } | ForEach-Object {
+    $info = Get-DreamSkinNativeProcessInfo -ProcessId $_.Id
+    if ($info -and (Test-DreamSkinPathEqual -Left $info.ExecutablePath -Right $Codex.Executable)) { $info }
+  })
 }
 
 function Get-DreamSkinCodexProcessesExcept {
@@ -1537,8 +1536,8 @@ function Stop-DreamSkinCodex {
     throw 'Codex did not close within 15 seconds. Close it manually or explicitly authorize a forced restart.'
   }
   foreach ($item in $remaining) {
-    $current = Get-CimInstance Win32_Process -Filter "ProcessId = $([int]$item.ProcessId)" -ErrorAction SilentlyContinue
-    $currentPath = if ($current) { Get-DreamSkinProcessExecutablePath -ProcessInfo $current } else { $null }
+    $current = Get-Process -Id $item.ProcessId -ErrorAction SilentlyContinue
+    $currentPath = if ($current) { $current.Path } else { $null }
     if ($currentPath -and (Test-DreamSkinPathEqual -Left $currentPath -Right $Codex.Executable)) {
       Stop-Process -Id $item.ProcessId -Force -ErrorAction SilentlyContinue
     }
@@ -1567,4 +1566,39 @@ function Invoke-DreamSkinCodexWindowActivation {
     } catch {}
   }
   return $false
+}
+
+function Get-DreamSkinNativeProcessInfo {
+  param([int]$ProcessId)
+  $handle = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
+  if (-not $handle) { return $null }
+  try {
+    return [pscustomobject]@{
+      ProcessId = $handle.Id
+      ExecutablePath = $handle.Path
+      CommandLine = [MagpieDreamSkin.ConnectionNative]::CommandLine($handle.Id)
+    }
+  } catch {
+    if ($handle.HasExited) { return $null }
+    throw 'The process identity cannot be inspected; no process was stopped.'
+  }
+}
+
+function Test-DreamSkinRecordedInjectorRunning {
+  param([object]$State, [object]$Node, [string]$Injector)
+  if ($null -eq $State -or -not $State.injectorStartedAt -or -not $State.browserId -or
+    -not (Test-DreamSkinPathEqual -Left "$($State.nodePath)" -Right $Node.Path) -or
+    -not (Test-DreamSkinPathEqual -Left "$($State.injectorPath)" -Right $Injector)) { return $false }
+  $process = Get-DreamSkinNativeProcessInfo -ProcessId ([int]$State.injectorPid)
+  if ($null -eq $process) { return $false }
+  $portPattern = '(?i)(?:^|\s)--port(?:=|\s+)' + [regex]::Escape("$($State.port)") + '(?=$|\s)'
+  $browserPattern = '(?:^|\s)(?i:--browser-id)(?:=|\s+)' + [regex]::Escape("$($State.browserId)") + '(?=$|\s)'
+  return (Test-DreamSkinPathEqual -Left $process.ExecutablePath -Right $Node.Path) -and
+    (Test-DreamSkinCommandLineToken -CommandLine $process.CommandLine -Token $Injector) -and
+    (Test-DreamSkinCommandLineToken -CommandLine $process.CommandLine -Token '--watch') -and
+    (Test-DreamSkinCommandLineToken -CommandLine $process.CommandLine -Token "$($State.themeDir)") -and
+    (Test-DreamSkinCommandLineToken -CommandLine $process.CommandLine -Token "$($State.pauseFile)") -and
+    [regex]::IsMatch($process.CommandLine, $portPattern) -and
+    [regex]::IsMatch($process.CommandLine, $browserPattern) -and
+    (Get-DreamSkinProcessStartedAt -ProcessId ([int]$State.injectorPid)) -ceq "$($State.injectorStartedAt)"
 }
